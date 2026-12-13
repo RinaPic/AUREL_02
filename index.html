@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101c15">
+    <meta name="description" content="AUREL — лимитированная коллекция дикого гималайского мёда. Дорого достаётся. Высоко ценится.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:title" content="AUREL — Золото в каждой капле">
+    <meta property="og:description" content="Лимитированная коллекция дикого гималайского мёда. Дорого достаётся. Высоко ценится.">
+    <title>AUREL — Золото в каждой капле</title>
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="./assets/fonts/cormorant-garamond-regular.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="preload" href="./assets/fonts/manrope-regular.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="preload" href="./assets/images/origin.webp" as="image" fetchpriority="high">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./script.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Перейти к содержимому</a>
+    <header class="header">
+      <a class="brand" href="#origin" aria-label="AUREL — к началу">
+        <svg class="brand__mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <circle cx="24" cy="24" r="22.5" stroke="currentColor" stroke-width="1.1"/>
+          <path d="m9 33 9-14 5 8 6-14 10 20M14 25l4 3 4-3m4-5 3 5 3-3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand__word">AUREL</span>
+      </a>
+      <button class="menu-toggle" type="button" aria-controls="navigation" aria-expanded="false" hidden>
+        <span class="menu-toggle__label">Меню</span>
+        <span class="menu-toggle__icon" aria-hidden="true"></span>
+      </button>
+      <nav class="navigation" id="navigation" aria-label="Главная навигация">
+        <a class="navigation__link" href="#origin" aria-current="location">Исток</a>
+        <a class="navigation__link" href="#craft">Ремесло</a>
+        <a class="navigation__link" href="#collection">Коллекция</a>
+        <a class="navigation__request" href="https://profileschool.ru" target="_blank" rel="noopener noreferrer">Личный запрос <span aria-hidden="true">↗</span><span class="sr-only"> — откроется сайт ProfileSchool в новой вкладке</span></a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="scene scene--origin" id="origin" aria-labelledby="origin-heading">
+        <img class="scene__image" src="./assets/images/origin.webp" width="1672" height="941" alt="Сборщик на верёвочной лестнице у диких сот на скале; дым в золотом свете рассвета" fetchpriority="high" decoding="async">
+        <div class="scene__shade" aria-hidden="true"></div>
+        <div class="scene__content scene__content--origin">
+          <p class="eyebrow">Дикий гималайский мёд</p>
+          <h1 class="headline" id="origin-heading"><span>Дорого достаётся.</span><span>Высоко ценится.</span></h1>
+        </div>
+        <p class="scene__index"><span>01</span><span class="scene__dash" aria-hidden="true"></span>Исток</p>
+      </section>
+
+      <section class="scene scene--craft" id="craft" aria-labelledby="craft-heading">
+        <img class="scene__image" src="./assets/images/craft.webp" width="1672" height="941" alt="Мачете разламывает восковые соты, из которых тянутся густые золотистые нити мёда" loading="lazy" decoding="async">
+        <div class="scene__shade" aria-hidden="true"></div>
+        <div class="scene__content scene__content--right reveal">
+          <h2 class="headline" id="craft-heading"><span>Золото</span><span>в каждой капле</span></h2>
+          <div class="scene__rule" aria-hidden="true"></div>
+          <p class="scene__index scene__index--inline"><span>02</span><span class="scene__dash" aria-hidden="true"></span>Ремесло</p>
+        </div>
+      </section>
+
+      <section class="scene scene--collection" id="collection" aria-labelledby="collection-heading">
+        <img class="scene__image" src="./assets/images/collection.webp" width="1672" height="941" alt="Дикий мёд в открытой гранёной хрустальной банке AUREL; с золотой ребристой палочки стекает мёд, рядом хрустальная крышка и соты" loading="lazy" decoding="async">
+        <div class="scene__shade" aria-hidden="true"></div>
+        <div class="scene__content scene__content--right reveal">
+          <h2 class="headline" id="collection-heading"><span>Сокровище</span><span>в ваших руках.</span></h2>
+          <p class="collection-description">Лимитированная коллекция<br>дикого гималайского мёда</p>
+          <a class="request-button" href="https://profileschool.ru" target="_blank" rel="noopener noreferrer">Личный запрос <span aria-hidden="true">↗</span><span class="sr-only"> — откроется сайт ProfileSchool в новой вкладке</span></a>
+        </div>
+        <footer class="footer">
+          <a class="footer__brand" href="#origin" aria-label="AUREL — к началу">AUREL</a>
+          <p class="scene__index scene__index--inline"><span>03</span><span class="scene__dash" aria-hidden="true"></span>Коллекция</p>
+        </footer>
+      </section>
+    </main>
+  </body>
+</html>
