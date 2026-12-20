@@ -4,10 +4,16 @@
 ;(async function jar(T){
   if(!T)return
   const canvas=document.createElement('canvas')
-  const opts={antialias:true,alpha:true,powerPreference:'low-power'}
+  const opts={antialias:true,alpha:true,powerPreference:'low-power',preserveDrawingBuffer:true}
   const gl=canvas.getContext('webgl2',opts)||canvas.getContext('webgl',opts)
   if(!gl)return
   const renderer=new T.WebGLRenderer({...opts,canvas,context:gl})
+  const display=document.createElement('canvas')
+  const output=display.getContext('2d')
+  const probe=document.createElement('canvas')
+  probe.width=probe.height=1
+  const sample=probe.getContext('2d',{willReadFrequently:true})
+  if(!output||!sample)return
   const scene=new T.Scene()
   const camera=new T.OrthographicCamera(-1.29,1.29,1.29,-1.29,.1,20)
   camera.position.z=6
@@ -126,6 +132,41 @@
   lathe([[.39,.58],[.606,.58]],128,1)
   for(const h of [.394,.61])lathe([[h-.024,.567],[h-.01,.604],[h+.012,.607],[h+.027,.56]],96,2)
   lathe([[.638,.528],[.687,.603,.025],[.79,.638],[.9,.577,.025],[.988,.444],[1.046,.285,.025],[1.06,0]],20,0)
+  const recess=[
+    [34,7],[66,7],[74,11],[77,19],[74,26],[74,34],[81,36],[90,45],
+    [90,74],[81,91],[75,93],[25,93],[19,91],[10,74],[10,45],[19,36],
+    [26,34],[26,26],[23,19],[26,11],
+  ]
+  function setReady(ready){
+    if(viewer.classList.contains('ready')===ready)return
+    viewer.classList.toggle('ready',ready)
+    boxPosition()
+  }
+  function showFrame(){
+    const side=canvas.width
+    // Keep the tray photograph exposed until WebGL supplies a usable frame.
+    // Present the recess and the crystal as one 2D layer inside the CSS 3D box.
+    sample.clearRect(0,0,1,1)
+    sample.drawImage(canvas,side*.38,side*.56,side*.24,side*.23,0,0,1,1)
+    const [red,green,blue,alpha]=sample.getImageData(0,0,1,1).data
+    if(alpha<160||red+green+blue<48){
+      setReady(false)
+      return false
+    }
+    if(display.width!==side||display.height!==side)display.width=display.height=side
+    output.clearRect(0,0,side,side)
+    output.beginPath()
+    for(const [x,y] of recess)output.lineTo(side*x/100,side*y/100)
+    output.closePath()
+    const shade=output.createRadialGradient(side*.5,side*.5,0,side*.5,side*.5,side*.56)
+    shade.addColorStop(0,'#04130a')
+    shade.addColorStop(1,'#010802')
+    output.fillStyle=shade
+    output.fill()
+    output.drawImage(canvas,0,0)
+    setReady(true)
+    return true
+  }
   let angle=0,goal=0,shine=0,shineGoal=0,raf=0,drag=null
   let opening=null
   viewer.addEventListener('unveil',()=>{
@@ -135,6 +176,10 @@
   })
   function paint(time){
     raf=0
+    if(gl.isContextLost()||!viewer.clientWidth){
+      setReady(false)
+      return
+    }
     const k=reduced.matches||paused?1:.16
     if(k===1||!desired||active!==3)opening=null
     const progress=opening===null?1:clamp((time-opening)/1800)
@@ -144,12 +189,18 @@
     uniforms.sweep.value=mix(-1.6,1.6,ease(progress,.12,.96))
     angle=mix(angle,goal,k);shine=mix(shine,shineGoal,k)
     bottle.rotation.y=angle+reveal;uniforms.spot.value=shine+.65*Math.sin((angle+reveal)*3)
-    renderer.render(scene,camera)
+    try{
+      renderer.render(scene,camera)
+      if(!showFrame())return
+    }catch{
+      setReady(false)
+      return
+    }
     if(opening!==null||Math.abs(angle-goal)+Math.abs(shine-shineGoal)>.0003)queue()
   }
   function queue(){if(!raf)raf=requestAnimationFrame(paint)}
   function size(){
-    const side=Math.min(1250,viewer.clientWidth*Math.max(2,devicePixelRatio))
+    const side=Math.max(1,Math.min(1000,Math.round(viewer.clientWidth*Math.max(2,devicePixelRatio))))
     renderer.setSize(side,side,false);queue()
   }
   function takeControl(){
@@ -173,10 +224,12 @@
     if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();turnJar(e.key==='ArrowLeft'?-.39:.39)}
   })
   all('.spin button').forEach((b,i)=>b.onclick=()=>turnJar(i?.62:-.62))
-  canvas.setAttribute('aria-hidden','true')
-  viewer.prepend(canvas);size()
-  viewer.classList.add('ready');boxPosition()
+  display.setAttribute('aria-hidden','true')
+  viewer.prepend(display);size()
   new ResizeObserver(size).observe(viewer)
-  canvas.onwebglcontextlost=()=>{canvas.hidden=true;viewer.classList.remove('ready');boxPosition()}
-  canvas.onwebglcontextrestored=()=>{canvas.hidden=false;viewer.classList.add('ready');boxPosition();queue()}
+  canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault()
+    setReady(false)
+  })
+  canvas.addEventListener('webglcontextrestored',queue)
 })(window.THREE)

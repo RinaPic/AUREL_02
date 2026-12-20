@@ -21,7 +21,7 @@ const loadJar=new IntersectionObserver(entries=>{
   script.src='assets/three.min.js'
   script.onload=()=>{
     const model=document.createElement('script')
-    model.src='jar.js'
+    model.src='jar.js?v=jar-mobile'
     document.body.append(model)
   }
   document.body.append(script)

@@ -110,11 +110,8 @@ h2{font-size:clamp(54px,5.6vw,132px)}
 .tray{width:100%;display:block;pointer-events:none}
 .viewer{position:absolute;top:3.9%;left:15.55%;width:68.9%;aspect-ratio:1;touch-action:pan-y;cursor:grab;transform:translateZ(1px)}
 .viewer:active{cursor:grabbing}
-.viewer.ready:before{
-  content:"";position:absolute;inset:0;background:radial-gradient(#04130a,#010802 76%);
-  clip-path:polygon(34% 7%,66% 7%,74% 11%,77% 19%,74% 26%,74% 34%,81% 36%,90% 45%,90% 74%,81% 91%,75% 93%,25% 93%,19% 91%,10% 74%,10% 45%,19% 36%,26% 34%,26% 26%,23% 19%,26% 11%);
-}
-.viewer canvas{position:absolute;inset:0;width:100%;height:100%}
+.viewer canvas{position:absolute;inset:0;width:100%;height:100%;visibility:hidden}
+.viewer.ready canvas{visibility:visible}
 .lid{
   position:absolute;inset:-1px;display:block;transform-origin:left center;transform-style:preserve-3d;
   transform:translateZ(4px) rotateY(calc(var(--opening)*var(--angle)));
