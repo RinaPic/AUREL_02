@@ -1,0 +1,55 @@
+.identity {
+  display: flex;
+  align-items: center;
+  position: relative;
+  gap: clamp(18px, 2.2vw, 40px);
+}
+.design-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 15px;
+  font: 400 13px/1.4 Manrope, Arial, sans-serif;
+  letter-spacing: .02em;
+  color: #fff3d8;
+  background: #06150f99;
+  border: 1px solid #edcc939c;
+  transition: color .3s, background .3s, border-color .3s;
+}
+.design-switch svg {
+  width: 19px;
+  height: 19px;
+  stroke: var(--gold);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.design-switch:is(:hover, :focus-visible) {
+  color: #071610;
+  background: #f4dfb7;
+  border-color: #f4dfb7;
+}
+.design-switch:is(:hover, :focus-visible) svg { stroke: currentColor }
+@media (min-width: 701px) {
+  .header .navigation { padding-right: 145px }
+}
+@media (max-width: 1100px) {
+  .design-switch { gap: 8px; font-size: 12px; padding-inline: 12px }
+  .header .navigation { padding-left: 0 }
+}
+@media (min-width: 701px) and (max-width: 870px) {
+  .header .design-switch { position: absolute; top: calc(100% + 12px); left: 0 }
+}
+@media (max-width: 580px) {
+  .design-switch { position: absolute; top: calc(100% + 12px); left: 0 }
+  header.solid .identity .design-switch, header.open .identity .design-switch { display: none }
+  .design-switch { min-height: 40px; background: #06150fd6 }
+}
+@media (max-width: 700px) {
+  .header .identity { z-index: 2 }
+  .header:has(.navigation.is-open) .design-switch { display: none }
+}
