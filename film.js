@@ -15,6 +15,7 @@ const next=one('.next'), pause=one('.motion'), frames=one('.frames')
 const canvas=one('#light'), g=canvas.getContext('2d')
 const mist=one('#mist')
 const dissolveMs=940, pourMs=1450
+const chapterReadTime=420
 film.style.setProperty('--dissolve',dissolveMs+'ms')
 let joining=false
 let mistPlaying=false
@@ -28,6 +29,7 @@ const names=['origin','craft','pour','gift']
 const links=all('nav a')
 let width,height,stops,rects,portrait,step
 let active=-1,paused=false,elapsed=0,frame=0,last=0
+let lastScrollY=0,forwardAfter=0
 let pointer=.45,lightX=.45,pointerY=.4,lightY=.4,changed=0,old=-1
 const measurePhoto=(img,i)=>{
   const position=getComputedStyle(img).objectPosition.split(' ').map(parseFloat)
@@ -57,6 +59,7 @@ function mode(){
   smokeMotion(false)
   document.body.classList.toggle('cinema',!reduced.matches)
   active=-1
+  forwardAfter=0
   measure()
   updateNav(scrollY)
 }
@@ -312,7 +315,8 @@ function draw(t,progress,phase){
   }
 }
 
-function updateNav(y){
+function updateNav(y,direct=false){
+  const now=performance.now()
   let index=0
   if(reduced.matches){
     names.forEach((n,i)=>{if(y>=stops[n]-innerHeight*.38)index=i})
@@ -321,14 +325,34 @@ function updateNav(y){
     const pos=(y-stops.origin)/step
     index=clamp(Math.round(pos),0,names.length-1)
     if(active>=0&&Math.abs(pos-active)<.56)index=active
+
+    if(!direct&&active>=0&&active<names.length-1&&y>lastScrollY){
+      // Trackpad momentum, touch flings and scrollbar drags can cross
+      // several markers before the next frame. Keep only the next chapter.
+      if(now<forwardAfter){
+        y=lastScrollY
+        index=active
+      }else if(index>active){
+        index=active+1
+        y=Math.min(y,Math.ceil(stops[names[index]]))
+      }
+      if(y!==scrollY){
+        scrollTo({top:y,behavior:'instant'})
+        y=scrollY
+      }
+    }
   }
+  lastScrollY=y
   if(index!==active){
+    const advancing=active>=0&&index>active
     finishPour()
-    joining=active===1&&index===2&&!paused&&!reduced.matches&&performance.now()-changed>360
+    joining=active===1&&index===2&&!paused&&!reduced.matches&&now-changed>360
     if(joining)frames.classList.add('joining')
+    const transitionTime=paused?0:joining?pourMs:dissolveMs
+    forwardAfter=advancing?now+transitionTime+chapterReadTime:0
     old=active
     active=index
-    changed=performance.now()
+    changed=now
     chapters.forEach((el,i)=>{
       el.inert=!reduced.matches&&i!==index
       el.classList.toggle('active',i===index)
@@ -377,6 +401,22 @@ pause.onclick=()=>{
   schedule()
 }
 addEventListener('scroll',schedule,{passive:true})
+addEventListener('wheel',event=>{
+  if(reduced.matches||active<0||active===names.length-1||event.deltaY<=0||
+     event.ctrlKey||event.defaultPrevented||!event.cancelable||one('header.open,dialog[open]'))return
+  if(performance.now()<forwardAfter){
+    event.preventDefault()
+    return
+  }
+  const nextStop=Math.ceil(stops[names[active+1]])
+  const unit=event.deltaMode===1?16:event.deltaMode===2?innerHeight:1
+  if(scrollY+event.deltaY*unit>nextStop){
+    event.preventDefault()
+    scrollTo({top:nextStop,behavior:'instant'})
+    updateNav(scrollY)
+    schedule()
+  }
+},{passive:false})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)smokeMotion(false);else schedule()})
 addEventListener('pointermove',e=>{
   if(paused||e.pointerType==='touch')return
@@ -392,7 +432,7 @@ function go(hash){
   if(pos===undefined)return
   // Jump to the selected chapter. Only that chapter fades in.
   scrollTo({top:pos,behavior:'instant'})
-  updateNav(scrollY)
+  updateNav(scrollY,true)
 }
 // Leave keyboard input alone in the bottle viewer, form and mobile menu.
 document.addEventListener('keydown',e=>{
