@@ -29,7 +29,7 @@ const names=['origin','craft','pour','gift']
 const links=all('nav a')
 let width,height,stops,rects,portrait,step
 let active=-1,paused=false,elapsed=0,frame=0,last=0
-let lastScrollY=0,forwardAfter=0
+let lastScrollY=0,chapterHoldUntil=0
 let pointer=.45,lightX=.45,pointerY=.4,lightY=.4,changed=0,old=-1
 const measurePhoto=(img,i)=>{
   const position=getComputedStyle(img).objectPosition.split(' ').map(parseFloat)
@@ -59,7 +59,7 @@ function mode(){
   smokeMotion(false)
   document.body.classList.toggle('cinema',!reduced.matches)
   active=-1
-  forwardAfter=0
+  chapterHoldUntil=0
   measure()
   updateNav(scrollY)
 }
@@ -315,6 +315,12 @@ function draw(t,progress,phase){
   }
 }
 
+function canScrollChapter(direction){
+  return direction!==0&&active>=0&&Boolean(names[active+direction])
+}
+function chapterStop(index){
+  return Math.ceil(stops[names[index]])
+}
 function updateNav(y,direct=false){
   const now=performance.now()
   let index=0
@@ -326,15 +332,17 @@ function updateNav(y,direct=false){
     index=clamp(Math.round(pos),0,names.length-1)
     if(active>=0&&Math.abs(pos-active)<.56)index=active
 
-    if(!direct&&active>=0&&active<names.length-1&&y>lastScrollY){
+    const direction=Math.sign(y-lastScrollY)
+    if(!direct&&canScrollChapter(direction)){
       // Trackpad momentum, touch flings and scrollbar drags can cross
       // several markers before the next frame. Keep only the next chapter.
-      if(now<forwardAfter){
+      if(now<chapterHoldUntil){
         y=lastScrollY
         index=active
-      }else if(index>active){
-        index=active+1
-        y=Math.min(y,Math.ceil(stops[names[index]]))
+      }else if((index-active)*direction>0){
+        index=active+direction
+        const stop=chapterStop(index)
+        y=direction>0?Math.min(y,stop):Math.max(y,stop)
       }
       if(y!==scrollY){
         scrollTo({top:y,behavior:'instant'})
@@ -344,12 +352,12 @@ function updateNav(y,direct=false){
   }
   lastScrollY=y
   if(index!==active){
-    const advancing=active>=0&&index>active
+    const changingChapter=active>=0
     finishPour()
     joining=active===1&&index===2&&!paused&&!reduced.matches&&now-changed>360
     if(joining)frames.classList.add('joining')
     const transitionTime=paused?0:joining?pourMs:dissolveMs
-    forwardAfter=advancing?now+transitionTime+chapterReadTime:0
+    chapterHoldUntil=changingChapter?now+transitionTime+chapterReadTime:0
     old=active
     active=index
     changed=now
@@ -401,54 +409,61 @@ pause.onclick=()=>{
   schedule()
 }
 addEventListener('scroll',schedule,{passive:true})
-function advanceChapter(){
-  scrollTo({top:Math.ceil(stops[names[active+1]]),behavior:'instant'})
+function scrollOneChapter(direction){
+  scrollTo({top:chapterStop(active+direction),behavior:'instant'})
   updateNav(scrollY)
   schedule()
 }
 addEventListener('wheel',event=>{
-  if(reduced.matches||active<0||active===names.length-1||event.deltaY<=0||
+  const direction=Math.sign(event.deltaY)
+  if(reduced.matches||!canScrollChapter(direction)||
      event.ctrlKey||event.defaultPrevented||!event.cancelable||one('header.open,dialog[open]'))return
-  if(performance.now()<forwardAfter){
+  if(performance.now()<chapterHoldUntil){
     event.preventDefault()
     return
   }
-  const nextStop=Math.ceil(stops[names[active+1]])
+  const nextStop=chapterStop(active+direction)
   const unit=event.deltaMode===1?16:event.deltaMode===2?innerHeight:1
-  if(scrollY+event.deltaY*unit>nextStop){
+  if((scrollY+event.deltaY*unit-nextStop)*direction>0){
     event.preventDefault()
-    advanceChapter()
+    scrollOneChapter(direction)
   }
 },{passive:false})
 
-// Capture an upward swipe before the browser turns it into momentum.
-// A downward or sideways gesture continues to use native scrolling.
+// Own a vertical swipe between chapters before it gains native momentum.
+// Leave sideways gestures and scrolling beyond the chapter boundaries alone.
 let chapterSwipe=null
 addEventListener('touchstart',event=>{
   chapterSwipe=null
-  if(reduced.matches||active<0||active===names.length-1||event.touches.length!==1||
+  if(reduced.matches||active<0||event.touches.length!==1||
      !event.target.closest('.stage, header')||one('header.open,dialog[open]'))return
   const touch=event.touches[0]
-  chapterSwipe={id:touch.identifier,x:touch.clientX,y:touch.clientY,chapter:active,captured:false,advanced:false}
+  chapterSwipe={id:touch.identifier,x:touch.clientX,y:touch.clientY,chapter:active,direction:0,advanced:false}
 },{passive:true})
 addEventListener('touchmove',event=>{
   if(!chapterSwipe||event.touches.length!==1)return
   const touch=event.touches[0]
   if(touch.identifier!==chapterSwipe.id)return
   const distance=chapterSwipe.y-touch.clientY
-  if(!chapterSwipe.captured){
+  if(!chapterSwipe.direction){
     const sideways=Math.abs(touch.clientX-chapterSwipe.x)
-    if(distance < -6||sideways>Math.max(distance,6)){
+    if(sideways>Math.max(Math.abs(distance),6)){
       chapterSwipe=null
       return
     }
-    if(distance<6||!event.cancelable)return
-    chapterSwipe.captured=true
+    if(Math.abs(distance)<6||!event.cancelable)return
+    const direction=Math.sign(distance)
+    if(!canScrollChapter(direction)){
+      chapterSwipe=null
+      return
+    }
+    chapterSwipe.direction=direction
   }
   if(event.cancelable)event.preventDefault()
-  if(distance>=44&&!chapterSwipe.advanced&&active===chapterSwipe.chapter&&performance.now()>=forwardAfter){
+  if(distance*chapterSwipe.direction>=44&&!chapterSwipe.advanced&&
+     active===chapterSwipe.chapter&&performance.now()>=chapterHoldUntil){
     chapterSwipe.advanced=true
-    advanceChapter()
+    scrollOneChapter(chapterSwipe.direction)
   }
 },{passive:false})
 function clearChapterSwipe(){chapterSwipe=null}
