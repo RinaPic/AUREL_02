@@ -401,6 +401,11 @@ pause.onclick=()=>{
   schedule()
 }
 addEventListener('scroll',schedule,{passive:true})
+function advanceChapter(){
+  scrollTo({top:Math.ceil(stops[names[active+1]]),behavior:'instant'})
+  updateNav(scrollY)
+  schedule()
+}
 addEventListener('wheel',event=>{
   if(reduced.matches||active<0||active===names.length-1||event.deltaY<=0||
      event.ctrlKey||event.defaultPrevented||!event.cancelable||one('header.open,dialog[open]'))return
@@ -412,11 +417,43 @@ addEventListener('wheel',event=>{
   const unit=event.deltaMode===1?16:event.deltaMode===2?innerHeight:1
   if(scrollY+event.deltaY*unit>nextStop){
     event.preventDefault()
-    scrollTo({top:nextStop,behavior:'instant'})
-    updateNav(scrollY)
-    schedule()
+    advanceChapter()
   }
 },{passive:false})
+
+// Capture an upward swipe before the browser turns it into momentum.
+// A downward or sideways gesture continues to use native scrolling.
+let chapterSwipe=null
+addEventListener('touchstart',event=>{
+  chapterSwipe=null
+  if(reduced.matches||active<0||active===names.length-1||event.touches.length!==1||
+     !event.target.closest('.stage, header')||one('header.open,dialog[open]'))return
+  const touch=event.touches[0]
+  chapterSwipe={id:touch.identifier,x:touch.clientX,y:touch.clientY,chapter:active,captured:false,advanced:false}
+},{passive:true})
+addEventListener('touchmove',event=>{
+  if(!chapterSwipe||event.touches.length!==1)return
+  const touch=event.touches[0]
+  if(touch.identifier!==chapterSwipe.id)return
+  const distance=chapterSwipe.y-touch.clientY
+  if(!chapterSwipe.captured){
+    const sideways=Math.abs(touch.clientX-chapterSwipe.x)
+    if(distance < -6||sideways>Math.max(distance,6)){
+      chapterSwipe=null
+      return
+    }
+    if(distance<6||!event.cancelable)return
+    chapterSwipe.captured=true
+  }
+  if(event.cancelable)event.preventDefault()
+  if(distance>=44&&!chapterSwipe.advanced&&active===chapterSwipe.chapter&&performance.now()>=forwardAfter){
+    chapterSwipe.advanced=true
+    advanceChapter()
+  }
+},{passive:false})
+function clearChapterSwipe(){chapterSwipe=null}
+addEventListener('touchend',clearChapterSwipe,{passive:true})
+addEventListener('touchcancel',clearChapterSwipe,{passive:true})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)smokeMotion(false);else schedule()})
 addEventListener('pointermove',e=>{
   if(paused||e.pointerType==='touch')return
